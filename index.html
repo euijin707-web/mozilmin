@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>양부장 때리기 - 불금 야근 지시를 날려버리고 칼퇴근하자!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 커스텀 게임 폰트 및 애니메이션 설정 */
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+        }
+        .font-game-title {
+            font-family: 'Black Han Sans', sans-serif;
+        }
+        .font-comic {
+            font-family: 'Jua', sans-serif;
+        }
+        
+        /* 버튼 입체감 및 호버 효과 */
+        .tool-btn {
+            transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 0 #1e293b;
+        }
+        .tool-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #1e293b;
+        }
+        .tool-btn.selected {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 0 #ea580c;
+            border-color: #f97316;
+            background-color: #fff7ed;
+        }
+
+        /* 말풍선 팝업 애니메이션 */
+        @keyframes popBubble {
+            0% { transform: scale(0.5) translateY(10px); opacity: 0; }
+            70% { transform: scale(1.08) translateY(-2px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .speech-bubble {
+            animation: popBubble 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 12px 12px 0;
+            border-style: solid;
+            border-color: #ffffff transparent;
+            display: block;
+            width: 0;
+        }
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -16px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 14px 14px 0;
+            border-style: solid;
+            border-color: #1e293b transparent;
+            display: block;
+            width: 0;
+        }
+    </style>
+</head>
+<body class="bg-amber-50 text-slate-800 h-screen w-screen flex flex-col justify-between">
+
+    <!-- 상단 헤더 & 상태 바 -->
+    <header class="w-full max-w-4xl mx-auto px-4 pt-3 pb-2 flex flex-col gap-2 z-10">
+        <div class="flex items-center justify-between">
+            <div class="flex flex-col sm:flex-row sm:items-baseline gap-0.5 sm:gap-2">
+                <div class="flex items-center gap-1.5">
+                    <span class="text-2xl sm:text-3xl">💼</span>
+                    <h1 class="font-game-title text-2xl sm:text-3xl text-slate-900 tracking-wide">
+                        양부장 때리기
+                    </h1>
+                </div>
+                <span class="text-xs sm:text-sm font-comic text-orange-600 font-bold">
+                    우주 최강 엑셀 광인 인간 계산기를 멈추고 칼퇴하자!
+                </span>
+            </div>
+            
+            <!-- 컨트롤 버튼 (사운드, 리셋) -->
+            <div class="flex items-center gap-2">
+                <button id="soundToggleBtn" class="bg-white border-2 border-slate-800 rounded-xl p-2 text-lg shadow-[0_3px_0_#1e293b] active:translate-y-0.5 active:shadow-none transition" title="소리 켜기/끄기">
+                    🔊
+                </button>
+                <button id="resetBtn" class="bg-rose-500 hover:bg-rose-600 text-white font-comic border-2 border-slate-800 rounded-xl px-3 py-1.5 text-sm sm:text-base shadow-[0_3px_0_#1e293b] active:translate-y-0.5 active:shadow-none transition">
+                    🔄 초기화
+                </button>
+            </div>
+        </div>
+
+        <!-- 스트레스 해소 게이지 & 콤보 표시 -->
+        <div class="bg-white border-2 border-slate-800 rounded-2xl p-2.5 shadow-[0_4px_0_#1e293b] flex items-center gap-3">
+            <div class="flex-1">
+                <div class="flex justify-between items-center mb-1">
+                    <span class="font-comic text-sm sm:text-base text-slate-700 flex items-center gap-1">
+                        🔥 스트레스 해소도
+                    </span>
+                    <span id="stressPercentText" class="font-game-title text-base sm:text-lg text-orange-600">0%</span>
+                </div>
+                <div class="w-full h-4 sm:h-5 bg-slate-200 rounded-full border-2 border-slate-800 overflow-hidden relative">
+                    <div id="stressBar" class="h-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-all duration-150 rounded-r-full" style="width: 0%;"></div>
+                </div>
+            </div>
+            
+            <!-- 총 타격 횟수 -->
+            <div class="bg-amber-100 border-2 border-slate-800 rounded-xl px-3 py-1 text-center min-w-[75px]">
+                <div class="text-[11px] font-bold text-slate-600">누적 타격</div>
+                <div id="totalHitsText" class="font-game-title text-lg sm:text-xl text-slate-900">0대</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 중앙 게임 캔버스 영역 -->
+    <main class="relative flex-1 w-full max-w-4xl mx-auto px-4 my-1 flex items-center justify-center overflow-hidden">
+        <div id="canvasContainer" class="relative w-full h-full bg-sky-100 border-4 border-slate-800 rounded-3xl shadow-[0_6px_0_#1e293b] overflow-hidden cursor-pointer">
+            
+            <!-- 사장님 말풍선 -->
+            <div id="speechBubbleContainer" class="absolute top-4 sm:top-6 left-1/2 -translate-x-1/2 z-10 pointer-events-none w-[88%] max-w-md flex justify-center">
+                <div id="speechBubble" class="speech-bubble relative bg-white border-3 border-slate-800 rounded-2xl px-4 py-2.5 sm:px-6 sm:py-3 shadow-md text-center">
+                    <p id="bossQuote" class="font-comic text-base sm:text-xl text-slate-900 break-keep">
+                        "양부장: 감정은 사치다, 엑셀과 숫자가 답이다!"
+                    </p>
+                </div>
+            </div>
+
+            <!-- 콤보 플로팅 배지 -->
+            <div id="comboBadge" class="hidden absolute top-24 sm:top-28 right-4 sm:right-8 z-10 pointer-events-none transform rotate-6">
+                <div class="bg-yellow-300 border-3 border-slate-800 rounded-2xl px-3 py-1.5 shadow-[0_4px_0_#1e293b] text-center">
+                    <div id="comboCount" class="font-game-title text-2xl sm:text-4xl text-rose-600 leading-none">5 COMBO!</div>
+                    <div class="font-comic text-xs sm:text-sm text-slate-800">스트레스 타파!</div>
+                </div>
+            </div>
+
+            <!-- 조작 안내 힌트 (초기 표시) -->
+            <div id="tapHint" class="absolute bottom-3 left-1/2 -translate-x-1/2 bg-slate-900/75 text-white font-comic text-xs sm:text-sm px-4 py-1 rounded-full pointer-events-none animate-bounce">
+                👆 화면을 터치하거나 클릭해서 양부장을 응징하세요!
+            </div>
+
+            <!-- 메인 2D 캔버스 -->
+            <canvas id="gameCanvas" class="w-full h-full block"></canvas>
+
+            <!-- 칼퇴 달성 (100% 클리어) 모달 오버레이 -->
+            <div id="victoryModal" class="hidden absolute inset-0 bg-slate-900/70 backdrop-blur-xs z-20 flex items-center justify-center p-4">
+                <div class="bg-white border-4 border-slate-800 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-[0_8px_0_#1e293b] transform transition-all">
+                    <div class="text-5xl sm:text-6xl mb-3 animate-bounce">🎉🏃‍♂️💨</div>
+                    <h2 class="font-game-title text-3xl sm:text-4xl text-orange-600 mb-2">칼퇴근 성공!</h2>
+                    <p class="font-comic text-base sm:text-lg text-slate-700 mb-4 break-keep">
+                        엑셀 광인 양부장의 계산기가 과부하로 폭발하며 칼퇴근을 승인했습니다!<br>
+                        <span class="text-sm text-slate-500">(오늘의 스트레스 100% 해소 완료)</span>
+                    </p>
+                    <div class="bg-amber-50 border-2 border-slate-800 rounded-2xl p-3 mb-5 flex justify-around">
+                        <div>
+                            <div class="text-xs text-slate-500 font-bold">총 타격 수</div>
+                            <div id="finalHits" class="font-game-title text-xl text-slate-800">0대</div>
+                        </div>
+                        <div class="w-0.5 bg-slate-300"></div>
+                        <div>
+                            <div class="text-xs text-slate-500 font-bold">최대 콤보</div>
+                            <div id="finalMaxCombo" class="font-game-title text-xl text-rose-600">0콤보</div>
+                        </div>
+                    </div>
+                    <button id="playAgainBtn" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-game-title text-xl py-3 rounded-2xl border-3 border-slate-800 shadow-[0_4px_0_#1e293b] active:translate-y-1 active:shadow-none transition">
+                        내일 또 출근하기 (다시 하기)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 하단 도구 선택 바 -->
+    <footer class="w-full max-w-4xl mx-auto px-4 pt-2 pb-4 z-10">
+        <div class="grid grid-cols-5 gap-2 sm:gap-3" id="toolBar">
+            <!-- 자바스크립트로 동적 생성됨 -->
+        </div>
+    </footer>
+
+    <script>
+        /**
+         * ==========================================
+         * 1. Web Audio API 기반 코믹 효과음 합성기
+         * ==========================================
+         */
+        class SoundEffects {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+
+            // 도구별 맞춤형 슬랩스틱 효과음 생성
+            playHit(toolId, combo) {
+                if (!this.enabled) return;
+                this.init();
+
+                const now = this.ctx.currentTime;
+                // 콤보에 따른 미세 피치 상승
+                const pitchBoost = Math.min(combo * 12, 240);
+
+                if (toolId === 'hammer') {
+                    // 뿅망치 소리 ("띠용~!")
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(240 + pitchBoost, now);
+                    osc.frequency.exponentialRampToValueAtTime(820 + pitchBoost, now + 0.11);
+                    osc.frequency.exponentialRampToValueAtTime(190, now + 0.28);
+
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } 
+                else if (toolId === 'papers') {
+                    // 서류 뭉치 소리 ("펄럭~ 철썩!")
+                    this.playNoise(0.2, 1400, 0.5);
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(180 + pitchBoost * 0.5, now);
+                    osc.frequency.exponentialRampToValueAtTime(60, now + 0.16);
+                    gain.gain.setValueAtTime(0.4, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                } 
+                else if (toolId === 'keyboard') {
+                    // 키보드 타격 ("타다닥!")
+                    this.playNoise(0.14, 2600, 0.5);
+                    [0, 0.04, 0.08].forEach((offset, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'square';
+                        osc.frequency.setValueAtTime(520 + idx * 160 + pitchBoost, now + offset);
+                        osc.frequency.exponentialRampToValueAtTime(130, now + offset + 0.08);
+                        gain.gain.setValueAtTime(0.25, now + offset);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + offset + 0.08);
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now + offset);
+                        osc.stop(now + offset + 0.08);
+                    });
+                } 
+                else if (toolId === 'coffee') {
+                    // 커피잔 ("첨벙!")
+                    this.playNoise(0.26, 850, 0.55);
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(380, now);
+                    osc.frequency.linearRampToValueAtTime(660 + pitchBoost, now + 0.1);
+                    osc.frequency.linearRampToValueAtTime(210, now + 0.24);
+                    gain.gain.setValueAtTime(0.38, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.24);
+                } 
+                else if (toolId === 'overtime') {
+                    // 야근 반사권 ("짜잔! 빔~ 반사!")
+                    const osc1 = this.ctx.createOscillator();
+                    const osc2 = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc1.type = 'sawtooth';
+                    osc2.type = 'sine';
+                    osc1.frequency.setValueAtTime(440 + pitchBoost, now);
+                    osc1.frequency.exponentialRampToValueAtTime(1180 + pitchBoost, now + 0.16);
+                    osc2.frequency.setValueAtTime(660 + pitchBoost, now);
+                    osc2.frequency.exponentialRampToValueAtTime(1480 + pitchBoost, now + 0.18);
+                    gain.gain.setValueAtTime(0.32, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc1.connect(gain);
+                    osc2.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc1.start(now);
+                    osc2.start(now);
+                    osc1.stop(now + 0.25);
+                    osc2.stop(now + 0.25);
+                }
+            }
+
+            // 화이트 노이즈 타격음 헬퍼
+            playNoise(duration, filterFreq, volume) {
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = filterFreq;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(volume, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start();
+            }
+
+            // 칼퇴 성공 팡파레 효과음
+            playVictory() {
+                if (!this.enabled) return;
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // 도, 미, 솔, 높은 도
+                notes.forEach((freq, i) => {
+                    const now = this.ctx.currentTime + i * 0.11;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                });
+            }
+        }
+
+        /**
+         * ==========================================
+         * 2. 게임 데이터 정의 (도구, 대사, 효과)
+         * ==========================================
+         */
+        const TOOLS = [
+            {
+                id: 'hammer',
+                name: '거대 뿅망치',
+                icon: '🔨',
+                power: 4,
+                soundText: '띠용~!',
+                color: '#ef4444',
+                particleType: 'stars'
+            },
+            {
+                id: 'papers',
+                name: '결재 서류',
+                icon: '📄',
+                power: 5,
+                soundText: '펄럭~!',
+                color: '#3b82f6',
+                particleType: 'papers'
+            },
+            {
+                id: 'keyboard',
+                name: '기계식 키보드',
+                icon: '⌨️',
+                power: 7,
+                soundText: '타다닥!',
+                color: '#8b5cf6',
+                particleType: 'keycaps'
+            },
+            {
+                id: 'coffee',
+                name: '아이스 아메',
+                icon: '☕',
+                power: 6,
+                soundText: '첨벙~!',
+                color: '#78350f',
+                particleType: 'coffee'
+            },
+            {
+                id: 'overtime',
+                name: '야근 반사권',
+                icon: '📋',
+                power: 9,
+                soundText: '짜잔! 반사!',
+                color: '#f59e0b',
+                particleType: 'beam'
+            }
+        ];
+
+        // 양부장 평상시 얄미운 대사 & 피격 시 비명 대사 (우주 최강 엑셀 광인 컨셉)
+        const BOSS_IDLE_QUOTES = [
+            "양부장: 감정은 사치다, 엑셀과 숫자가 답이다!",
+            "양부장: VLOOKUP 함수도 못 쓰면서 퇴근을 논해?",
+            "양부장: 피벗 테이블 100개만 더 돌리고 퇴근하자!",
+            "양부장: 오늘 불금인데 야근 좀 할까? 수식 검증해야지!",
+            "양부장: 내 피는 커피가 아니라 엑셀 매크로로 흐른다!",
+            "양부장: 아까 보낸 시트 #REF! 오류 떴잖아, 다시 해와!"
+        ];
+
+        const BOSS_HIT_QUOTES = [
+            "으악! 내 계산기 0으로 초기화됐잖아!",
+            "Ctrl+Z! Ctrl+Z 눌러! 내 수식 살려내!!",
+            "아악! 입에 문 연필 부러졌잖아!",
+            "커피 쏟았잖아! 키보드 쇼트 난다!!",
+            "엑셀 응답 없음 떴어! 칼퇴해! 칼퇴하라고!",
+            "피벗 테이블 다 날아갔어! 야근 취소할게!!"
+        ];
+
+        /**
+         * ==========================================
+         * 3. 메인 게임 엔진 및 캔버스 렌더러
+         * ==========================================
+         */
+        class SlapBossGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.container = document.getElementById('canvasContainer');
+                this.sfx = new SoundEffects();
+
+                // 게임 상태 변수
+                this.selectedTool = TOOLS[0];
+                this.stressProgress = 0; // 0 ~ 100
+                this.totalHits = 0;
+                this.combo = 0;
+                this.maxCombo = 0;
+                this.lastHitTime = 0;
+                this.isVictory = false;
+
+                // 양부장 애니메이션 물리 상태
+                this.boss = {
+                    x: 0,
+                    y: 0,
+                    offsetX: 0,
+                    offsetY: 0,
+                    velX: 0,
+                    velY: 0,
+                    rotation: 0,
+                    rotVel: 0,
+                    scaleX: 1,
+                    scaleY: 1,
+                    hitTimer: 0,
+                    dizzyAngle: 0,
+                    bumpSize: 0, // 왕혹 크기
+                    coffeeStain: 0, // 얼굴과 셔츠 커피 얼룩
+                    paperMark: 0, // 얼굴에 찍힌 서류 자국
+                    hairMessy: 0, // M자 옆머리 헝클어짐 정도
+                    shockFlash: 0 // 야근 반사권 번쩍임/충격 효과
+                };
+
+                // 무기 휘두르기 애니메이션 상태
+                this.weaponAnim = {
+                    active: false,
+                    progress: 0,
+                    targetX: 0,
+                    targetY: 0,
+                    side: 1 // 1: 오른쪽에서, -1: 왼쪽에서
+                };
+
+                // 파티클 및 만화 효과음 텍스트 배열
+                this.particles = [];
+                this.floatingTexts = [];
+                this.screenShake = 0;
+
+                this.initUI();
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+                
+                // 입력 이벤트 바인딩 (마우스 & 터치 통합)
+                this.container.addEventListener('pointerdown', (e) => this.handlePointerDown(e));
+
+                // 대사 자동 변경 타이머
+                setInterval(() => {
+                    if (!this.isVictory && this.boss.hitTimer <= 0 && Math.random() < 0.6) {
+                        this.updateBossQuote(BOSS_IDLE_QUOTES);
+                    }
+                }, 3800);
+
+                // 게임 루프 시작
+                this.lastFrameTime = performance.now();
+                requestAnimationFrame((t) => this.loop(t));
+            }
+
+            // 하단 도구 버튼 UI 생성 및 이벤트 연결
+            initUI() {
+                const toolBar = document.getElementById('toolBar');
+                toolBar.innerHTML = '';
+
+                TOOLS.forEach((tool, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = `tool-btn bg-white border-2 border-slate-800 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center cursor-pointer ${idx === 0 ? 'selected' : ''}`;
+                    btn.dataset.toolId = tool.id;
+                    btn.innerHTML = `
+                        <span class="text-2xl sm:text-3xl mb-0.5">${tool.icon}</span>
+                        <span class="font-comic text-xs sm:text-sm text-slate-800 whitespace-nowrap">${tool.name}</span>
+                    `;
+                    btn.addEventListener('click', () => {
+                        this.selectedTool = tool;
+                        document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('selected'));
+                        btn.classList.add('selected');
+                        this.sfx.init();
+                    });
+                    toolBar.appendChild(btn);
+                });
+
+                // 사운드 토글 버튼
+                const soundBtn = document.getElementById('soundToggleBtn');
+                soundBtn.addEventListener('click', () => {
+                    const isOn = this.sfx.toggle();
+                    soundBtn.textContent = isOn ? '🔊' : '🔇';
+                });
+
+                // 초기화 버튼 & 다시하기 버튼
+                document.getElementById('resetBtn').addEventListener('click', () => this.resetGame());
+                document.getElementById('playAgainBtn').addEventListener('click', () => this.resetGame());
+            }
+
+            // 반응형 캔버스 해상도 조정
+            resizeCanvas() {
+                const rect = this.container.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                this.canvas.width = rect.width * dpr;
+                this.canvas.height = rect.height * dpr;
+                this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                this.width = rect.width;
+                this.height = rect.height;
+
+                this.boss.x = this.width / 2;
+                this.boss.y = this.height * 0.62;
+            }
+
+            // 게임 상태 초기화
+            resetGame() {
+                this.stressProgress = 0;
+                this.totalHits = 0;
+                this.combo = 0;
+                this.maxCombo = 0;
+                this.isVictory = false;
+                this.particles = [];
+                this.floatingTexts = [];
+                
+                this.boss.offsetX = 0;
+                this.boss.offsetY = 0;
+                this.boss.velX = 0;
+                this.boss.velY = 0;
+                this.boss.rotation = 0;
+                this.boss.rotVel = 0;
+                this.boss.scaleX = 1;
+                this.boss.scaleY = 1;
+                this.boss.hitTimer = 0;
+                this.boss.bumpSize = 0;
+                this.boss.coffeeStain = 0;
+                this.boss.paperMark = 0;
+                this.boss.hairMessy = 0;
+                this.boss.shockFlash = 0;
+
+                document.getElementById('victoryModal').classList.add('hidden');
+                document.getElementById('comboBadge').classList.add('hidden');
+                document.getElementById('tapHint').classList.remove('hidden');
+                this.updateStatsUI();
+                this.updateBossQuote(BOSS_IDLE_QUOTES);
+            }
+
+            // 말풍선 텍스트 업데이트 (팝업 애니메이션 재트리거)
+            updateBossQuote(quoteList) {
+                const bubble = document.getElementById('speechBubble');
+                const quoteEl = document.getElementById('bossQuote');
+                const randomQuote = quoteList[Math.floor(Math.random() * quoteList.length)];
+                
+                quoteEl.textContent = `"${randomQuote}"`;
+                bubble.classList.remove('speech-bubble');
+                void bubble.offsetWidth; // 리플로우 강제 실행
+                bubble.classList.add('speech-bubble');
+            }
+
+            // 상단 스트레스 게이지 및 타격 수 UI 갱신
+            updateStatsUI() {
+                const clamped = Math.min(100, Math.round(this.stressProgress));
+                document.getElementById('stressBar').style.width = `${clamped}%`;
+                document.getElementById('stressPercentText').textContent = `${clamped}%`;
+                document.getElementById('totalHitsText').textContent = `${this.totalHits}대`;
+
+                const comboBadge = document.getElementById('comboBadge');
+                if (this.combo >= 2) {
+                    comboBadge.classList.remove('hidden');
+                    document.getElementById('comboCount').textContent = `${this.combo} COMBO!`;
+                } else {
+                    comboBadge.classList.add('hidden');
+                }
+            }
+
+            // 사용자 터치/클릭 타격 처리
+            handlePointerDown(e) {
+                if (this.isVictory) return;
+
+                // 첫 클릭 시 힌트 숨김
+                document.getElementById('tapHint').classList.add('hidden');
+
+                const rect = this.container.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const clickY = e.clientY - rect.top;
+
+                const now = performance.now();
+                // 1.2초 이내 연속 타격 시 콤보 유지
+                if (now - this.lastHitTime < 1200) {
+                    this.combo++;
+                } else {
+                    this.combo = 1;
+                }
+                this.lastHitTime = now;
+                this.maxCombo = Math.max(this.maxCombo, this.combo);
+                this.totalHits++;
+
+                // 스트레스 해소도 증가 (콤보 보너스 포함)
+                const comboBonus = Math.min(this.combo * 0.25, 4);
+                const damageGain = this.selectedTool.power + comboBonus;
+                this.stressProgress = Math.min(100, this.stressProgress + damageGain);
+
+                // 효과음 재생
+                this.sfx.playHit(this.selectedTool.id, this.combo);
+
+                // 양부장 물리 반동 (클릭 위치에 따라 좌우 반동 방향 결정)
+                const hitFromLeft = clickX < this.boss.x;
+                const dir = hitFromLeft ? 1 : -1;
+                
+                this.boss.velX = dir * (16 + Math.random() * 8);
+                this.boss.velY = -12 - Math.random() * 6;
+                this.boss.rotVel = dir * (0.18 + Math.random() * 0.1);
+                this.boss.scaleX = 1.25;
+                this.boss.scaleY = 0.78;
+                this.boss.hitTimer = 0.65;
+
+                // 도구별 특수 코믹 누적 효과
+                if (this.selectedTool.id === 'hammer') {
+                    this.boss.bumpSize = Math.min(28, this.boss.bumpSize + 6);
+                } else if (this.selectedTool.id === 'coffee') {
+                    this.boss.coffeeStain = Math.min(0.9, this.boss.coffeeStain + 0.28);
+                } else if (this.selectedTool.id === 'papers') {
+                    this.boss.paperMark = Math.min(1, this.boss.paperMark + 0.35);
+                    this.boss.hairMessy = Math.min(1, this.boss.hairMessy + 0.2);
+                } else if (this.selectedTool.id === 'keyboard') {
+                    this.boss.hairMessy = Math.min(1, this.boss.hairMessy + 0.3);
+                } else if (this.selectedTool.id === 'overtime') {
+                    this.boss.shockFlash = 1.0;
+                    this.boss.hairMessy = Math.min(1, this.boss.hairMessy + 0.35);
+                }
+
+                // 무기 휘두르기 애니메이션 시작
+                this.weaponAnim.active = true;
+                this.weaponAnim.progress = 0;
+                this.weaponAnim.targetX = clickX;
+                this.weaponAnim.targetY = clickY;
+                this.weaponAnim.side = hitFromLeft ? -1 : 1;
+
+                // 화면 흔들림 & 만화 효과음 팝업
+                this.screenShake = 12;
+                this.spawnHitParticles(clickX, clickY, this.selectedTool.particleType);
+                
+                const damageVal = Math.round(damageGain * 120);
+                this.floatingTexts.push({
+                    x: clickX + (Math.random() - 0.5) * 30,
+                    y: clickY - 25,
+                    text: `${this.selectedTool.soundText} -${damageVal}`,
+                    color: this.selectedTool.id === 'overtime' ? '#f59e0b' : '#fde047',
+                    size: this.selectedTool.id === 'overtime' ? 36 : 30,
+                    scale: 1.4,
+                    life: 0.75
+                });
+
+                // 양부장 비명 대사 출력
+                this.updateBossQuote(BOSS_HIT_QUOTES);
+                this.updateStatsUI();
+
+                // 100% 달성 시 칼퇴근 승리 처리
+                if (this.stressProgress >= 100 && !this.isVictory) {
+                    this.triggerVictory();
+                }
+            }
+
+            // 타격 파티클 생성
+            spawnHitParticles(x, y, type) {
+                const count = 14;
+                const keyLabels = ['ESC', 'CTRL', 'ALT', 'DEL', 'F5', 'Z'];
+                const colors = ['#facc15', '#f97316', '#ef4444', '#38bdf8', '#a855f7'];
+
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 120 + Math.random() * 260;
+                    this.particles.push({
+                        x: x,
+                        y: y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 90,
+                        size: 7 + Math.random() * 6,
+                        rotation: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 12,
+                        life: 0.65 + Math.random() * 0.35,
+                        type: type,
+                        label: keyLabels[i % keyLabels.length],
+                        color: colors[i % colors.length]
+                    });
+                }
+            }
+
+            // 칼퇴근 달성 처리
+            triggerVictory() {
+                this.isVictory = true;
+                this.sfx.playVictory();
+                this.updateBossQuote(["으아악! 내 계산기 0 됐어! 오늘 칼퇴해라!!"]);
+
+                // 축하 꽃가루 파티클 폭발
+                const colors = ['#facc15', '#f97316', '#ef4444', '#22c55e', '#3b82f6', '#a855f7'];
+                for (let i = 0; i < 65; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = 150 + Math.random() * 350;
+                    this.particles.push({
+                        x: this.width / 2,
+                        y: this.height * 0.45,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 180,
+                        size: 8 + Math.random() * 6,
+                        rotation: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 14,
+                        life: 1.5 + Math.random() * 1.0,
+                        type: 'confetti',
+                        color: colors[i % colors.length]
+                    });
+                }
+
+                setTimeout(() => {
+                    document.getElementById('finalHits').textContent = `${this.totalHits}대`;
+                    document.getElementById('finalMaxCombo').textContent = `${this.maxCombo}콤보`;
+                    document.getElementById('victoryModal').classList.remove('hidden');
+                }, 650);
+            }
+
+            // 프레임별 물리 & 상태 업데이트
+            update(dt) {
+                const now = performance.now();
+                // 콤보 시간 초과 시 초기화
+                if (this.combo > 0 && now - this.lastHitTime > 1200 && !this.isVictory) {
+                    this.combo = 0;
+                    this.updateStatsUI();
+                }
+
+                // 양부장 스프링 물리 복원력
+                const springK = 190;
+                const damping = 12;
+
+                const ax = -springK * this.boss.offsetX - damping * this.boss.velX;
+                const ay = -springK * this.boss.offsetY - damping * this.boss.velY;
+
+                this.boss.velX += ax * dt;
+                this.boss.velY += ay * dt;
+                this.boss.offsetX += this.boss.velX * dt;
+                this.boss.offsetY += this.boss.velY * dt;
+
+                // 회전 스프링 복원
+                const rotAcc = -160 * this.boss.rotation - 11 * this.boss.rotVel;
+                this.boss.rotVel += rotAcc * dt;
+                this.boss.rotation += this.boss.rotVel * dt;
+
+                // 스쿼시 & 스트레치 복원
+                this.boss.scaleX += (1 - this.boss.scaleX) * 14 * dt;
+                this.boss.scaleY += (1 - this.boss.scaleY) * 14 * dt;
+
+                // 타이머 및 상태 감소
+                if (this.boss.hitTimer > 0) {
+                    this.boss.hitTimer = Math.max(0, this.boss.hitTimer - dt);
+                }
+                if (this.boss.shockFlash > 0) {
+                    this.boss.shockFlash = Math.max(0, this.boss.shockFlash - dt * 2.5);
+                }
+                this.boss.dizzyAngle += dt * 4.5;
+
+                // 무기 휘두르기 진행도 업데이트
+                if (this.weaponAnim.active) {
+                    this.weaponAnim.progress += dt * 5.2;
+                    if (this.weaponAnim.progress >= 1) {
+                        this.weaponAnim.active = false;
+                    }
+                }
+
+                // 화면 흔들림 감쇠
+                if (this.screenShake > 0) {
+                    this.screenShake = Math.max(0, this.screenShake - dt * 55);
+                }
+
+                // 파티클 업데이트
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vy += 650 * dt; // 중력
+                    p.rotation += p.rotSpeed * dt;
+                    p.life -= dt;
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+
+                // 플로팅 텍스트 업데이트
+                for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+                    const ft = this.floatingTexts[i];
+                    ft.y -= 55 * dt;
+                    ft.scale += (1 - ft.scale) * 10 * dt;
+                    ft.life -= dt;
+                    if (ft.life <= 0) {
+                        this.floatingTexts.splice(i, 1);
+                    }
+                }
+            }
+
+            // 전체 캔버스 렌더링
+            draw() {
+                const ctx = this.ctx;
+                ctx.save();
+
+                // 타격 시 화면 흔들림 적용
+                if (this.screenShake > 0) {
+                    const sx = (Math.random() - 0.5) * this.screenShake;
+                    const sy = (Math.random() - 0.5) * this.screenShake;
+                    ctx.translate(sx, sy);
+                }
+
+                this.drawOfficeBackground(ctx);
+                this.drawBossCharacter(ctx);
+                this.drawDeskForeground(ctx);
+
+                if (this.weaponAnim.active) {
+                    this.drawWeaponSwing(ctx);
+                }
+
+                this.drawParticles(ctx);
+                this.drawFloatingTexts(ctx);
+
+                ctx.restore();
+            }
+
+            // 사무실 배경 및 소품 렌더링
+            drawOfficeBackground(ctx) {
+                const w = this.width;
+                const h = this.height;
+
+                // 사무실 벽면 배경
+                ctx.fillStyle = '#fef9c3';
+                ctx.fillRect(0, 0, w, h);
+
+                // 벽면 하단 몰딩
+                ctx.fillStyle = '#fde68a';
+                ctx.fillRect(0, h * 0.55, w, h * 0.25);
+
+                // 대형 사무실 창문
+                const winW = Math.min(w * 0.62, 360);
+                const winH = h * 0.38;
+                const winX = (w - winW) / 2;
+                const winY = h * 0.14;
+
+                // 창문 하늘 (불꽃 튀는 엑셀 광인 오피스 분위기)
+                const skyGrad = ctx.createLinearGradient(0, winY, 0, winY + winH);
+                skyGrad.addColorStop(0, '#38bdf8');
+                skyGrad.addColorStop(0.65, '#fde047');
+                skyGrad.addColorStop(1, '#fb923c');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(winX, winY, winW, winH);
+
+                // 창밖 멀리 보이는 빌딩 실루엣
+                ctx.fillStyle = '#64748b';
+                const buildings = [
+                    { rx: 0.08, rw: 0.14, rh: 0.55 },
+                    { rx: 0.24, rw: 0.18, rh: 0.75 },
+                    { rx: 0.45, rw: 0.15, rh: 0.48 },
+                    { rx: 0.63, rw: 0.16, rh: 0.68 },
+                    { rx: 0.81, rw: 0.12, rh: 0.52 }
+                ];
+                buildings.forEach(b => {
+                    const bx = winX + winW * b.rx;
+                    const bw = winW * b.rw;
+                    const bh = winH * b.rh;
+                    ctx.fillRect(bx, winY + winH - bh, bw, bh);
+                });
+
+                // 창틀 프레임
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 6;
+                ctx.strokeRect(winX, winY, winW, winH);
+
+                // 창문 중간 십자 창살
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(winX + winW / 2, winY);
+                ctx.lineTo(winX + winW / 2, winY + winH);
+                ctx.stroke();
+
+                // 뒤에 놓인 듀얼 엑셀 모니터 & 링거(아메리카노 수액) 장식
+                if (w > 340) {
+                    // 왼쪽 매트릭스 엑셀 모니터
+                    const m1X = Math.max(16, winX - 25);
+                    const m1Y = h * 0.46;
+                    ctx.fillStyle = '#1e293b';
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 3;
+                    ctx.fillRect(m1X, m1Y, 78, 52);
+                    ctx.fillStyle = '#064e3b';
+                    ctx.fillRect(m1X + 5, m1Y + 5, 68, 42);
+                    ctx.fillStyle = '#34d399';
+                    ctx.font = 'bold 8px monospace';
+                    ctx.textAlign = 'left';
+                    ctx.fillText('=SUM(A1:Z99)', m1X + 8, m1Y + 18);
+                    ctx.fillText('#VALUE! 9999', m1X + 8, m1Y + 30);
+                    ctx.fillText('VLOOKUP(OK)', m1X + 8, m1Y + 41);
+
+                    // 오른쪽 커피 링거 수액 팩
+                    const ivX = Math.min(w - 38, winX + winW + 15);
+                    const ivY = winY + 25;
+                    ctx.strokeStyle = '#64748b';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(ivX, ivY - 15);
+                    ctx.lineTo(ivX, h * 0.77);
+                    ctx.stroke();
+
+                    // 수액 팩 (아이스 아메리카노 수혈)
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.roundRect(ivX - 16, ivY, 32, 46, 6);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#78350f';
+                    ctx.fillRect(ivX - 13, ivY + 16, 26, 27);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 8px "Jua", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('아아수혈', ivX, ivY + 32);
+                }
+
+                // 왼쪽 구석 산더미처럼 쌓인 구겨진 서류 뭉치
+                if (w > 360) {
+                    const pileX = 48;
+                    const pileY = h * 0.75;
+                    const paperBalls = [
+                        { dx: -15, dy: 0, r: 16 },
+                        { dx: 12, dy: 2, r: 15 },
+                        { dx: 0, dy: -16, r: 17 },
+                        { dx: -18, dy: -22, r: 14 },
+                        { dx: 14, dy: -24, r: 13 },
+                        { dx: -2, dy: -36, r: 15 }
+                    ];
+                    paperBalls.forEach(pb => {
+                        ctx.fillStyle = '#f8fafc';
+                        ctx.strokeStyle = '#334155';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.arc(pileX + pb.dx, pileY + pb.dy, pb.r, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.stroke();
+                    });
+                }
+            }
+
+            // 우주 최강 엑셀 광인 인간 계산기 '양부장' 캐릭터 렌더링
+            drawBossCharacter(ctx) {
+                const bx = this.boss.x + this.boss.offsetX;
+                const by = this.boss.y + this.boss.offsetY;
+                const isHit = this.boss.hitTimer > 0 || this.isVictory;
+                const pulse = Math.sin(this.boss.dizzyAngle * 2.5);
+
+                ctx.save();
+                ctx.translate(bx, by);
+                ctx.rotate(this.boss.rotation);
+                ctx.scale(this.boss.scaleX, this.boss.scaleY);
+
+                // 0. 등 뒤 불타오르는 엑셀 광인 오라 (불꽃 이펙트)
+                ctx.save();
+                const flameScale = 1 + pulse * 0.06;
+                ctx.scale(flameScale, flameScale);
+                ctx.fillStyle = isHit ? 'rgba(239, 68, 68, 0.55)' : 'rgba(249, 115, 22, 0.45)';
+                ctx.beginPath();
+                ctx.moveTo(-88, 10);
+                ctx.quadraticCurveTo(-105, -85, -45, -135);
+                ctx.quadraticCurveTo(0, -185, 45, -135);
+                ctx.quadraticCurveTo(105, -85, 88, 10);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.65)';
+                ctx.beginPath();
+                ctx.moveTo(-68, 10);
+                ctx.quadraticCurveTo(-80, -75, -32, -118);
+                ctx.quadraticCurveTo(0, -158, 32, -118);
+                ctx.quadraticCurveTo(80, -75, 68, 10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+
+                // 야근 반사권 빔 아우라
+                if (this.boss.shockFlash > 0.1) {
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(245, 158, 11, ${this.boss.shockFlash})`;
+                    ctx.lineWidth = 6;
+                    for (let r = 0; r < 12; r++) {
+                        const rayAngle = (Math.PI * 2 * r) / 12 + this.boss.dizzyAngle;
+                        ctx.beginPath();
+                        ctx.moveTo(Math.cos(rayAngle) * 65, -60 + Math.sin(rayAngle) * 65);
+                        ctx.lineTo(Math.cos(rayAngle) * 135, -60 + Math.sin(rayAngle) * 135);
+                        ctx.stroke();
+                    }
+                    ctx.restore();
+                }
+
+                // 1. 뒤에서 뻗어나오는 다중 계산기 팔 (인간 계산기 4개의 팔!)
+                const armWave = Math.sin(this.boss.dizzyAngle * 5) * 6;
+                // 왼쪽 보조 팔 + 미니 계산기
+                ctx.save();
+                ctx.translate(-74, -2 + armWave);
+                ctx.rotate(-0.25);
+                ctx.fillStyle = '#d6b892'; // 베이지 가디건 소매
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.roundRect(-48, -12, 54, 24, 12);
+                ctx.fill();
+                ctx.stroke();
+                // 손 & 계산기
+                ctx.fillStyle = '#fed7aa';
+                ctx.beginPath();
+                ctx.arc(-50, 0, 11, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(-72, -14, 24, 30);
+                ctx.strokeRect(-72, -14, 24, 30);
+                ctx.restore();
+
+                // 오른쪽 보조 팔 + 미니 계산기
+                ctx.save();
+                ctx.translate(74, -2 - armWave);
+                ctx.rotate(0.25);
+                ctx.fillStyle = '#d6b892';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.roundRect(-6, -12, 54, 24, 12);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#fed7aa';
+                ctx.beginPath();
+                ctx.arc(50, 0, 11, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#334155';
+                ctx.fillRect(48, -14, 24, 30);
+                ctx.strokeRect(48, -14, 24, 30);
+                ctx.restore();
+
+                // 2. 몸통 (베이지 골지 가디건 + 흰 티셔츠)
+                ctx.fillStyle = '#d6b892';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.roundRect(-72, -26, 144, 112, 32);
+                ctx.fill();
+                ctx.stroke();
+
+                // 가디건 세로 골지 텍스처 선
+                ctx.strokeStyle = '#b8976e';
+                ctx.lineWidth = 2;
+                [-54, -42, 42, 54].forEach(lx => {
+                    ctx.beginPath();
+                    ctx.moveTo(lx, -15);
+                    ctx.lineTo(lx, 75);
+                    ctx.stroke();
+                });
+
+                // 안쪽 흰 티셔츠
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(-28, -26);
+                ctx.lineTo(-22, 75);
+                ctx.lineTo(22, 75);
+                ctx.lineTo(28, -26);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 오른쪽 어깨에 얹은 나무 주판 (Abacus)
+                ctx.save();
+                ctx.translate(-46, 8);
+                ctx.rotate(0.22);
+                ctx.fillStyle = '#78350f';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2.5;
+                ctx.fillRect(-13, -26, 26, 52);
+                ctx.strokeRect(-13, -26, 26, 52);
+                // 주판 알 디테일
+                ctx.fillStyle = '#fbbf24';
+                for (let row = -18; row <= 18; row += 9) {
+                    ctx.beginPath();
+                    ctx.arc(-4, row, 3, 0, Math.PI * 2);
+                    ctx.arc(4, row, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // 목에 메달처럼 건 초대형 공학 계산기!
+                ctx.strokeStyle = '#ef4444';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(-20, -25);
+                ctx.lineTo(-12, 6);
+                ctx.moveTo(20, -25);
+                ctx.lineTo(12, 6);
+                ctx.stroke();
+
+                ctx.fillStyle = '#cbd5e1';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(-22, 4, 44, 54, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                // 계산기 액정 & 버튼
+                ctx.fillStyle = '#84cc16';
+                ctx.fillRect(-16, 10, 32, 12);
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 8px monospace';
+                ctx.textAlign = 'right';
+                ctx.fillText('999999', 14, 19);
+
+                for (let r = 0; r < 3; r++) {
+                    for (let c = 0; c < 3; c++) {
+                        ctx.fillStyle = (r === 2 && c === 2) ? '#f97316' : '#475569';
+                        ctx.fillRect(-15 + c * 11, 26 + r * 9, 8, 6);
+                    }
+                }
+
+                // 손목 스마트 계산기 밴드 (좌우)
+                [-64, 64].forEach((wx, idx) => {
+                    ctx.save();
+                    ctx.translate(wx, 42);
+                    ctx.rotate(idx === 0 ? -0.3 : 0.3);
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(-11, -12, 22, 24);
+                    ctx.fillStyle = '#94a3b8';
+                    ctx.fillRect(-8, -9, 16, 7);
+                    ctx.restore();
+                });
+
+                // 셔츠 커피 얼룩 효과 (아이스 아메리카노로 맞았을 때)
+                if (this.boss.coffeeStain > 0) {
+                    ctx.fillStyle = `rgba(120, 53, 15, ${this.boss.coffeeStain})`;
+                    ctx.beginPath();
+                    ctx.arc(-18, 12, 16, 0, Math.PI * 2);
+                    ctx.arc(14, 22, 13, 0, Math.PI * 2);
+                    ctx.arc(0, 32, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 3. 얼굴 (열정과 광기에 찬 양부장 얼굴)
+                ctx.fillStyle = isHit ? '#fecaca' : '#fed7aa';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.ellipse(0, -76, 54, 52, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // 양쪽 귀
+                ctx.fillStyle = isHit ? '#fecaca' : '#fed7aa';
+                ctx.beginPath();
+                ctx.arc(-55, -76, 10, 0, Math.PI * 2);
+                ctx.arc(55, -76, 10, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // 귀에서 뿜어져 나오는 하얀 스팀 연기 (열폭 모드!)
+                if (!isHit) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+                    [-1, 1].forEach(side => {
+                        const puffOffset = Math.sin(this.boss.dizzyAngle * 4 + side) * 4;
+                        ctx.beginPath();
+                        ctx.arc(side * (68 + puffOffset), -76, 11, 0, Math.PI * 2);
+                        ctx.arc(side * (80 + puffOffset), -81, 13, 0, Math.PI * 2);
+                        ctx.arc(side * (78 + puffOffset), -70, 10, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+
+                // 4. 머리에 꽂힌 6자루의 색연필 왕관 & 헝클어진 쉼표 머리
+                const pencilColors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#a855f7'];
+                const pencilAngles = [-0.85, -0.5, -0.18, 0.18, 0.5, 0.85];
+                pencilAngles.forEach((ang, idx) => {
+                    ctx.save();
+                    ctx.translate(0, -108);
+                    ctx.rotate(ang + (this.boss.hairMessy * (idx % 2 === 0 ? 0.15 : -0.15)));
+                    // 연필 몸통
+                    ctx.fillStyle = pencilColors[idx];
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 2;
+                    ctx.fillRect(-4, -46, 8, 28);
+                    ctx.strokeRect(-4, -46, 8, 28);
+                    // 연필심 나무 부분
+                    ctx.fillStyle = '#fde68a';
+                    ctx.beginPath();
+                    ctx.moveTo(-4, -46);
+                    ctx.lineTo(0, -56);
+                    ctx.lineTo(4, -46);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    // 연필 끝 심
+                    ctx.fillStyle = pencilColors[idx];
+                    ctx.beginPath();
+                    ctx.moveTo(-1.5, -52);
+                    ctx.lineTo(0, -56);
+                    ctx.lineTo(1.5, -52);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // 풍성하고 헝클어진 검은 앞머리
+                ctx.fillStyle = '#1e293b';
+                ctx.beginPath();
+                ctx.moveTo(-54, -88);
+                ctx.quadraticCurveTo(-56, -134, 0, -134);
+                ctx.quadraticCurveTo(56, -134, 54, -88);
+                ctx.quadraticCurveTo(32, -106, 15, -96);
+                ctx.quadraticCurveTo(0, -112, -15, -96);
+                ctx.quadraticCurveTo(-32, -106, -54, -88);
+                ctx.fill();
+
+                // 5. 빨간 '계산 광인' 머리띠 + 휘날리는 리본 꼬리
+                ctx.fillStyle = '#dc2626';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(-55, -106, 110, 20, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                // 왼쪽 휘날리는 머리띠 리본
+                ctx.beginPath();
+                ctx.moveTo(-55, -98);
+                ctx.lineTo(-76, -106 + pulse * 4);
+                ctx.lineTo(-70, -94);
+                ctx.lineTo(-80, -84 - pulse * 4);
+                ctx.lineTo(-55, -90);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 머리띠 텍스트: "계산 광인"
+                ctx.fillStyle = '#fef08a';
+                ctx.font = 'bold 12px "Jua", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('계 산 광 인', 0, -92);
+
+                // 얼굴에 커피 얼룩 (아이스 아메리카노 피격 시)
+                if (this.boss.coffeeStain > 0.2) {
+                    ctx.fillStyle = `rgba(120, 53, 15, ${this.boss.coffeeStain * 0.75})`;
+                    ctx.beginPath();
+                    ctx.arc(26, -62, 11, 0, Math.PI * 2);
+                    ctx.arc(-28, -55, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 얼굴에 서류 자국 (결재 서류 뭉치 피격 시)
+                if (this.boss.paperMark > 0) {
+                    ctx.save();
+                    ctx.translate(-22, -62);
+                    ctx.rotate(-0.25);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${this.boss.paperMark * 0.85})`;
+                    ctx.strokeStyle = `rgba(30, 41, 59, ${this.boss.paperMark})`;
+                    ctx.lineWidth = 2;
+                    ctx.fillRect(-16, -12, 32, 24);
+                    ctx.strokeRect(-16, -12, 32, 24);
+                    ctx.fillStyle = `rgba(220, 38, 38, ${this.boss.paperMark})`;
+                    ctx.font = 'bold 9px "Jua", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('반려!', 0, 3);
+                    ctx.restore();
+                }
+
+                // 거대 뿅망치로 맞았을 때 머리 위 왕혹 생성
+                if (this.boss.bumpSize > 0) {
+                    ctx.fillStyle = '#f87171';
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(16, -130, this.boss.bumpSize * 0.58, Math.PI, 0);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                // 6. 표정 & 동그란 안경 & 초록색 엑셀 레이저 빔!
+                if (!isHit) {
+                    // 이글거리는 눈썹
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(-34, -86);
+                    ctx.lineTo(-10, -78);
+                    ctx.moveTo(34, -86);
+                    ctx.lineTo(10, -78);
+                    ctx.stroke();
+
+                    // 초록색 레이저 빛이 발광하는 눈
+                    [-21, 21].forEach(eyeX => {
+                        ctx.fillStyle = '#bbf7d0';
+                        ctx.beginPath();
+                        ctx.arc(eyeX, -70, 11, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#22c55e';
+                        ctx.beginPath();
+                        ctx.arc(eyeX, -70, 6, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    // 동그란 뿔테/금테 안경
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(-21, -70, 14, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(21, -70, 14, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(-7, -70);
+                    ctx.lineTo(7, -70);
+                    ctx.stroke();
+
+                    // 이를 악문 표정 & 입에 가로로 문 노란 연필!
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.roundRect(-18, -52, 36, 12, 4);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // 입에 문 노란 연필
+                    ctx.save();
+                    ctx.translate(0, -46);
+                    ctx.fillStyle = '#facc15';
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 2;
+                    ctx.fillRect(-34, -3.5, 62, 7);
+                    ctx.strokeRect(-34, -3.5, 62, 7);
+                    // 연필 지우개 (왼쪽)
+                    ctx.fillStyle = '#fb7185';
+                    ctx.fillRect(-40, -3.5, 6, 7);
+                    ctx.strokeRect(-40, -3.5, 6, 7);
+                    // 연필 촉 (오른쪽)
+                    ctx.fillStyle = '#fde68a';
+                    ctx.beginPath();
+                    ctx.moveTo(28, -3.5);
+                    ctx.lineTo(38, 0);
+                    ctx.lineTo(28, 3.5);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // 눈에서 책상 서류로 쏘는 초록색 엑셀 레이저 빔!
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    const beamGrad = ctx.createLinearGradient(0, -70, 18, 95);
+                    beamGrad.addColorStop(0, 'rgba(134, 239, 172, 0.95)');
+                    beamGrad.addColorStop(0.5, 'rgba(34, 197, 94, 0.65)');
+                    beamGrad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+                    ctx.fillStyle = beamGrad;
+
+                    // 왼쪽 눈 빔
+                    ctx.beginPath();
+                    ctx.moveTo(-25, -70);
+                    ctx.lineTo(-17, -70);
+                    ctx.lineTo(24, 95);
+                    ctx.lineTo(6, 95);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // 오른쪽 눈 빔
+                    ctx.beginPath();
+                    ctx.moveTo(17, -70);
+                    ctx.lineTo(25, -70);
+                    ctx.lineTo(42, 95);
+                    ctx.lineTo(26, 95);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                } else {
+                    // 타격 시 표정 분기 (레이저 끊기고 비명 지르는 표정!)
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 4;
+                    if (this.isVictory) {
+                        // 빙글빙글 어지러운 눈
+                        [-21, 21].forEach(eyeX => {
+                            ctx.beginPath();
+                            ctx.arc(eyeX, -70, 10, 0, Math.PI * 1.5);
+                            ctx.stroke();
+                            ctx.beginPath();
+                            ctx.arc(eyeX, -70, 4, 0, Math.PI * 2);
+                            ctx.stroke();
+                        });
+                    } else if (this.selectedTool.id === 'overtime') {
+                        // 야근 반사권 충격 표정 (흰자위 강조된 동그란 눈)
+                        [-21, 21].forEach(eyeX => {
+                            ctx.fillStyle = '#ffffff';
+                            ctx.beginPath();
+                            ctx.arc(eyeX, -70, 11, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.stroke();
+                            ctx.fillStyle = '#1e293b';
+                            ctx.beginPath();
+                            ctx.arc(eyeX, -70, 3, 0, Math.PI * 2);
+                            ctx.fill();
+                        });
+                    } else {
+                        // > < 찡그린 눈
+                        ctx.beginPath();
+                        ctx.moveTo(-29, -77);
+                        ctx.lineTo(-15, -70);
+                        ctx.lineTo(-29, -63);
+                        ctx.moveTo(29, -77);
+                        ctx.lineTo(15, -70);
+                        ctx.lineTo(29, -63);
+                        ctx.stroke();
+                    }
+
+                    // 삐뚤어진 동그란 안경
+                    ctx.save();
+                    ctx.rotate(0.18);
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(-21, -70, 14, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.arc(21, -70, 14, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // 비명 지르는 큰 입 ("으악!" - 입에 문 연필이 튕겨 나감!)
+                    ctx.fillStyle = '#991b1b';
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 3.5;
+                    ctx.beginPath();
+                    ctx.ellipse(0, -45, 18, 14, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // 혀
+                    ctx.fillStyle = '#f87171';
+                    ctx.beginPath();
+                    ctx.arc(0, -38, 9, Math.PI, 0);
+                    ctx.fill();
+                }
+
+                // 7. 머리 위 빙글빙글 별 효과 (100% 칼퇴 달성 또는 고콤보 시)
+                if (this.isVictory || this.combo >= 8) {
+                    for (let s = 0; s < 3; s++) {
+                        const angle = this.boss.dizzyAngle + (s * Math.PI * 2) / 3;
+                        const starX = Math.cos(angle) * 52;
+                        const starY = -148 + Math.sin(angle) * 12;
+                        this.drawStar(ctx, starX, starY, 5, 9, 4, '#facc15');
+                    }
+                }
+
+                ctx.restore();
+            }
+
+            // 양부장 앞 사무실 책상 및 소품 그리기 (서류 더미, 구겨진 종이, 계산기, 명패 '양부장')
+            drawDeskForeground(ctx) {
+                const w = this.width;
+                const h = this.height;
+                const deskY = h * 0.77;
+
+                // 책상 상판
+                ctx.fillStyle = '#d97706';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 4;
+                ctx.fillRect(-10, deskY, w + 20, h - deskY + 10);
+                ctx.strokeRect(-10, deskY, w + 20, 22);
+
+                // 책상 위 명패 ("양부장 - 엑셀광인")
+                const plateW = 148;
+                const plateH = 34;
+                const plateX = w / 2 - plateW / 2;
+                const plateY = deskY + 6;
+
+                ctx.fillStyle = '#fef3c7';
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(plateX, plateY, plateW, plateH, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 15px "Jua", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('양부장 (계산광인)', w / 2, plateY + 23);
+
+                // 책상 위 엑셀 서류 뭉치 & 구겨진 종이 & 탁상 계산기
+                if (w > 340) {
+                    // 왼쪽 결재/엑셀 서류 뭉치 + 구겨진 종이
+                    ctx.fillStyle = '#ffffff';
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 2.5;
+                    ctx.fillRect(18, deskY - 12, 74, 16);
+                    ctx.strokeRect(18, deskY - 12, 74, 16);
+
+                    ctx.fillStyle = '#f1f5f9';
+                    ctx.beginPath();
+                    ctx.arc(34, deskY - 18, 12, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#16a34a';
+                    ctx.font = 'bold 10px "Jua", sans-serif';
+                    ctx.fillText('EXCEL', 55, deskY);
+
+                    // 오른쪽 탁상용 대형 계산기
+                    const calcX = w - 92;
+                    ctx.fillStyle = '#334155';
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.roundRect(calcX, deskY - 22, 66, 26, 5);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#84cc16';
+                    ctx.fillRect(calcX + 8, deskY - 17, 50, 9);
+                }
+            }
+
+            // 도구 휘두르기 역동적 애니메이션
+            drawWeaponSwing(ctx) {
+                const p = this.weaponAnim.progress;
+                // 호를 그리며 내리치는 각도 계산
+                const startAngle = this.weaponAnim.side === 1 ? 0.9 : -0.9;
+                const endAngle = this.weaponAnim.side === 1 ? -0.45 : 0.45;
+                const currentAngle = startAngle + (endAngle - startAngle) * Math.sin(p * Math.PI * 0.7);
+
+                ctx.save();
+                ctx.translate(this.weaponAnim.targetX + this.weaponAnim.side * 65, this.weaponAnim.targetY + 20);
+                ctx.rotate(currentAngle);
+
+                // 타격 궤적 모션 블러 호
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.lineWidth = 14 * (1 - p);
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.arc(0, 0, 75, -Math.PI * 0.7, -Math.PI * 0.3);
+                ctx.stroke();
+
+                // 도구 이모지를 크고 선명하게 렌더링
+                ctx.font = '68px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                if (this.weaponAnim.side === -1) {
+                    ctx.scale(-1, 1);
+                }
+                ctx.fillText(this.selectedTool.icon, 0, -55);
+
+                ctx.restore();
+            }
+
+            // 파티클 렌더링
+            drawParticles(ctx) {
+                this.particles.forEach(p => {
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rotation);
+                    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.5));
+
+                    if (p.type === 'stars') {
+                        this.drawStar(ctx, 0, 0, 5, p.size, p.size * 0.45, '#facc15');
+                    } else if (p.type === 'papers') {
+                        ctx.fillStyle = '#ffffff';
+                        ctx.strokeStyle = '#1e293b';
+                        ctx.lineWidth = 2;
+                        ctx.fillRect(-p.size, -p.size * 0.7, p.size * 2, p.size * 1.4);
+                        ctx.strokeRect(-p.size, -p.size * 0.7, p.size * 2, p.size * 1.4);
+                    } else if (p.type === 'keycaps') {
+                        // ESC, CTRL, ALT 등 기계식 키캡 튀어오름
+                        const kw = p.size * 2.2;
+                        const kh = p.size * 1.8;
+                        ctx.fillStyle = '#f8fafc';
+                        ctx.strokeStyle = '#1e293b';
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.roundRect(-kw / 2, -kh / 2, kw, kh, 5);
+                        ctx.fill();
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#1e293b';
+                        ctx.font = 'bold 9px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(p.label || 'ESC', 0, 0);
+                    } else if (p.type === 'coffee') {
+                        ctx.fillStyle = '#78350f';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, p.size * 0.65, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (p.type === 'beam') {
+                        // 야근 반사권 빛의 빔 조각
+                        this.drawStar(ctx, 0, 0, 4, p.size * 1.2, p.size * 0.35, '#fef08a');
+                    } else {
+                        // 기본 스파크/색종이
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.size * 0.6, -p.size * 0.6, p.size * 1.2, p.size * 1.2);
+                    }
+
+                    ctx.restore();
+                });
+            }
+
+            // 만화 타격 의성어 및 데미지 숫자 팝업 렌더링
+            drawFloatingTexts(ctx) {
+                this.floatingTexts.forEach(ft => {
+                    ctx.save();
+                    ctx.translate(ft.x, ft.y);
+                    ctx.scale(ft.scale, ft.scale);
+                    ctx.globalAlpha = Math.max(0, Math.min(1, ft.life * 2));
+
+                    ctx.font = `900 ${ft.size || 32}px "Black Han Sans", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.lineWidth = 5;
+                    ctx.strokeStyle = '#1e293b';
+                    ctx.strokeText(ft.text, 0, 0);
+                    ctx.fillStyle = ft.color || '#fde047';
+                    ctx.fillText(ft.text, 0, 0);
+
+                    ctx.restore();
+                });
+            }
+
+            // 별 모양 그리기 유틸리티
+            drawStar(ctx, cx, cy, spikes, outerRadius, innerRadius, color) {
+                let rot = (Math.PI / 2) * 3;
+                let x = cx;
+                let y = cy;
+                const step = Math.PI / spikes;
+
+                ctx.beginPath();
+                ctx.moveTo(cx, cy - outerRadius);
+                for (let i = 0; i < spikes; i++) {
+                    x = cx + Math.cos(rot) * outerRadius;
+                    y = cy + Math.sin(rot) * outerRadius;
+                    ctx.lineTo(x, y);
+                    rot += step;
+
+                    x = cx + Math.cos(rot) * innerRadius;
+                    y = cy + Math.sin(rot) * innerRadius;
+                    ctx.lineTo(x, y);
+                    rot += step;
+                }
+                ctx.lineTo(cx, cy - outerRadius);
+                ctx.closePath();
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.strokeStyle = '#1e293b';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // 메인 애니메이션 루프
+            loop(timestamp) {
+                const dt = Math.min(0.05, (timestamp - this.lastFrameTime) / 1000);
+                this.lastFrameTime = timestamp;
+
+                this.update(dt);
+                this.draw();
+
+                requestAnimationFrame((t) => this.loop(t));
+            }
+        }
+
+        // 페이지 로드 완료 시 게임 인스턴스 초기화
+        window.onload = () => {
+            new SlapBossGame();
+        };
+    </script>
+</body>
+</html>
